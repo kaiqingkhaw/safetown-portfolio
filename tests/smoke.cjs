@@ -187,3 +187,27 @@ assert.ok(expiryReadout.includes("Review overdue"));
 assert.ok(!expiryReadout.includes("Use the garden entrance"));
 sandbox.setTimeout = originalTimeout;
 console.log('PASS: an open report withdraws access instructions at expiry.');
+
+// Guided practice stays separate from saved reports and enforces every stage.
+const practiceReportsBefore = run('JSON.stringify(reports)');
+const practiceStorageBefore = JSON.stringify([...stored]);
+assert.equal(run("pageName('#walkthrough')"), 'walkthrough');
+assert.throws(() => run("advancePractice(newPracticeCase(),'verify',{checked:true})"));
+assert.throws(() => run("advancePractice(newPracticeCase(),'report',{title:' '})"));
+run("practiceCase = advancePractice(newPracticeCase(),'report',{title:'Branch blocks the garden entrance'})");
+assert.equal(run('practiceCase.stage'), 1);
+run("practiceCase = advancePractice(practiceCase,'assign',{assignee:'Grounds team'})");
+run("practiceCase = advancePractice(practiceCase,'repair',{repair:'Removed the branch and cleared the entrance.'})");
+assert.throws(() => run("advancePractice(practiceCase,'verify',{checked:false})"));
+run("practiceCase = advancePractice(practiceCase,'reopen',{reason:'Smaller branches remain on the path.'})");
+assert.equal(run('practiceCase.stage'), 2);
+assert.equal(run('practiceCase.events.length'), 4);
+run("practiceCase = advancePractice(practiceCase,'repair',{repair:'Cleared the remaining branches from the path.'})");
+run("practiceCase = advancePractice(practiceCase,'verify',{checked:true})");
+assert.equal(run('practiceCase.stage'), 4);
+assert.equal(run('practiceCase.events.length'), 6);
+assert.throws(() => run("advancePractice(practiceCase,'verify',{checked:true})"));
+assert.equal(run('JSON.stringify(reports)'), practiceReportsBefore);
+assert.equal(JSON.stringify([...stored]), practiceStorageBefore);
+assert.ok(run('walkthrough()').includes('Practice complete'));
+console.log('PASS: guided case sequencing, reopening, verification and isolation from saved reports.');
