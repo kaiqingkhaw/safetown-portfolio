@@ -6,6 +6,10 @@ When a footpath is blocked, a resident has two questions. How do I get through t
 
 ![SafeTown township dashboard](docs/preview.png)
 
+## Try a guided case
+
+Select **Try a guided case** on the overview. Practise reporting, assigning a team, submitting a repair note, and resident verification. You can request more work and see the history retained. This practice stays in tab memory and does not change your saved reports or statistics. The full report form remains available at the end.
+
 ## Try the garden entrance
 
 Open the live demo above. On the overview, select the Community Garden access update. The sample neighbourhood includes a fallen branch at the Community Garden. Open **Community reports**, find **Fallen branch across the footpath**, and open its progress view. Under **Temporary access**, select **This approach is blocked**. The directions disappear and the report records why.
