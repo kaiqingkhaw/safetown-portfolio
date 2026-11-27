@@ -269,7 +269,7 @@ function overview() {
       "Look after the places we share.",
       "Neighbourhood reports, visible progress, and repairs checked by residents.",
     ) +
-    `<section class="feature-grid"><div class="feature-copy"><span class="edition">THE NEIGHBOURHOOD DESK <span>01 / SERI RIMBA</span></span><h2>Reported. <br>Repaired. <br><em>Checked by you.</em></h2><p>A broken light should not disappear into a message thread. Give it a location, an owner, and a clear next step.</p><div class="actions"><button class="btn" data-action="report">Report an issue <span>↗</span></button><a class="text-link" href="#reports">Follow a report →</a></div><div class="feature-foot"><span class="live-dot"></span> Local prototype <span>All starting records are illustrative.</span></div></div><div class="feature-map"><div class="panel-head"><div><span class="eyebrow">NEIGHBOURHOOD SNAPSHOT</span><h2>Where attention is needed</h2></div><span class="badge">Sample map</span></div>${map()}<div class="legend"><span><i class="dot"></i>Open reports by location</span><span><i class="dot red"></i>Overdue attention</span></div></div></section>${accessOverview()}<div class="stats">${[
+    `<section class="feature-grid"><div class="feature-copy"><span class="edition">THE NEIGHBOURHOOD DESK <span>01 / SERI RIMBA</span></span><h2>Reported. <br>Repaired. <br><em>Checked by you.</em></h2><p>A broken light should not disappear into a message thread. Give it a location, an owner, and a clear next step.</p><div class="actions"><button class="btn" data-action="report">Report an issue <span>↗</span></button><a class="text-link" href="#reports">Follow a report →</a><a class="btn secondary" href="#walkthrough">Try a guided case</a></div><div class="feature-foot"><span class="live-dot"></span> Local prototype <span>All starting records are illustrative.</span></div></div><div class="feature-map"><div class="panel-head"><div><span class="eyebrow">NEIGHBOURHOOD SNAPSHOT</span><h2>Where attention is needed</h2></div><span class="badge">Sample map</span></div>${map()}<div class="legend"><span><i class="dot"></i>Open reports by location</span><span><i class="dot red"></i>Overdue attention</span></div></div></section>${accessOverview()}<div class="stats">${[
       [open.length, "Open reports", "Includes repairs awaiting verification"],
       [due.length, "Need a follow-up", "No recent management update"],
       [pending.length, "Ready to check", "Repair evidence submitted"],
@@ -454,20 +454,21 @@ function demo() {
     ["Check the result", "After checking the location, confirm the repair or explain what still needs attention. Reopened reports retain their original history."]
   ];
   return heading("From a report to a checked repair.", "A short guide to using SafeTown.", false) +
-    `<div class="columns"><section class="panel" style="padding:27px"><h2>How it works</h2><div class="steps">${steps.map(([title, text]) => `<div class="step"><div><h3>${title}</h3><p>${text}</p></div></div>`).join("")}</div><button class="btn" data-action="report">Report an issue →</button></section><section class="card"><div class="eyebrow">ABOUT THIS PROTOTYPE</div><h2>Try the complete workflow.</h2><p>Use Community reports as the resident and Management desk as the maintenance team. Role switching demonstrates the workflow; it is not a sign-in system.</p><h3>Saved on this device</h3><p>Reports and photos stay in this browser. They are not shared with other residents or sent to a maintenance team. Export records before clearing browser data.</p><h3>Reported conditions</h3><p>Priority suggestions follow category and access rules. The sample map and routes are illustrative, not verified navigation.</p><button class="btn secondary" data-action="export">Export records ↓</button></section></div>`;
+    `<div class="columns"><section class="panel" style="padding:27px"><h2>How it works</h2><div class="steps">${steps.map(([title, text]) => `<div class="step"><div><h3>${title}</h3><p>${text}</p></div></div>`).join("")}</div><button class="btn" data-action="report">Report an issue →</button></section><section class="card"><div class="eyebrow">ABOUT THIS PROTOTYPE</div><h2>Try the complete workflow.</h2><p><a class="btn" href="#walkthrough">Start a guided practice</a></p><p>Use Community reports as the resident and Management desk as the maintenance team. Role switching demonstrates the workflow; it is not a sign-in system.</p><h3>Saved on this device</h3><p>Reports and photos stay in this browser. They are not shared with other residents or sent to a maintenance team. Export records before clearing browser data.</p><h3>Reported conditions</h3><p>Priority suggestions follow category and access rules. The sample map and routes are illustrative, not verified navigation.</p><button class="btn secondary" data-action="export">Export records ↓</button></section></div>`;
 }
 function pageName(hash) {
   const name = hash.slice(1);
-  return ["overview", "reports", "manage", "routes", "insights", "demo"].includes(name) ? name : "overview";
+  return ["overview", "reports", "manage", "routes", "insights", "demo", "walkthrough"].includes(name) ? name : "overview";
 }
 function render() {
   const page = pageName(location.hash);
   document
     .querySelectorAll("nav a")
-    .forEach((a) => a.classList.toggle("active", a.hash === "#" + page));
+    .forEach((a) => a.classList.toggle("active", (a.hash === "#" + page || (page === "walkthrough" && a.hash === "#demo"))));
   app.innerHTML = (
     {
       overview,
+      walkthrough,
       reports: reportPage,
       manage: management,
       routes,
@@ -1031,6 +1032,76 @@ document.querySelector("#reset").onclick = () => {
     }
   };
 };
+
+// A practice case is held separately from residents' saved reports.
+function newPracticeCase() {
+  return {stage: 0, title: '', assignee: '', repair: '', events: []};
+}
+let practiceCase = newPracticeCase();
+function advancePractice(current, action, values = {}) {
+  const next = {...current, events: [...current.events]};
+  const text = value => String(value || '').trim();
+  let note;
+  if (action === 'report' && current.stage === 0) {
+    const title = text(values.title);
+    if (title.length < 5 || title.length > 90) throw Error('Describe the issue in 5–90 characters.');
+    next.title = title; next.stage = 1; note = 'Resident reported: ' + title;
+  } else if (action === 'assign' && current.stage === 1) {
+    const assignee = text(values.assignee);
+    if (assignee.length < 2 || assignee.length > 60) throw Error('Enter a team name in 2–60 characters.');
+    next.assignee = assignee; next.stage = 2; note = 'Assigned to ' + assignee;
+  } else if (action === 'repair' && current.stage === 2) {
+    const repair = text(values.repair);
+    if (repair.length < 10 || repair.length > 500) throw Error('Describe the repair in 10–500 characters.');
+    next.repair = repair; next.stage = 3; note = 'Team submitted repair: ' + repair + ' — awaiting resident verification';
+  } else if (action === 'verify' && current.stage === 3) {
+    if (values.checked !== true) throw Error('Confirm the practice inspection before verifying.');
+    next.stage = 4; note = 'Resident verified the repair. Case resolved.';
+  } else if (action === 'reopen' && current.stage === 3) {
+    const reason = text(values.reason);
+    if (reason.length < 10 || reason.length > 500) throw Error('Explain what remains unresolved in 10–500 characters.');
+    next.stage = 2; note = 'Resident requested more work: ' + reason;
+  } else throw Error('That action is not available at this stage.');
+  next.events.push({text: note, at: new Date().toISOString()});
+  return next;
+}
+function walkthrough() {
+  const r = practiceCase;
+  const names = ['Report the issue', 'Assign a team', 'Record the repair', 'Verify the result'];
+  const status = ['Not submitted', 'Reported', 'In progress', 'Awaiting verification', 'Resolved'][r.stage];
+  const forms = [
+    `<p>You are the resident. A fallen branch blocks the Community Garden entrance. Submit a practice report so maintenance knows what needs attention.</p><label>Issue title<input name="title" value="Fallen branch across the garden entrance" required minlength="5" maxlength="90"></label><button class="btn" type="submit">Submit practice report</button>`,
+    `<p>Choose the team responsible for clearing the entrance. The report will move to In progress.</p><label>Assigned team<input name="assignee" value="Grounds maintenance" required minlength="2" maxlength="60"></label><button class="btn" type="submit">Assign team</button>`,
+    `<p>You are the maintenance team. Record what was repaired. The case stays open until a resident checks the result.</p><label>Repair notes<textarea name="repair" required minlength="10" maxlength="500">Removed the branch and cleared the garden entrance for pedestrians.</textarea></label><p class="muted">This practice uses a written repair note. The main report workflow also supports repair photos.</p><button class="btn" type="submit">Submit repair for verification</button>`,
+    `<p>Review the repair note as the resident. For this example, decide whether the entrance is clear or needs more work.</p><blockquote>${esc(r.repair)}</blockquote><label class="check-label"><input type="checkbox" name="checked" required> In this practice, I checked that the reported issue is resolved.</label><button class="btn" type="submit">Verify practice repair</button>`,
+    `<h2>The entrance is clear.</h2><p>The resident has checked the repair and closed the report. The timeline shows each step, including any requests for more work.</p><div class="actions"><button class="btn" type="button" data-action="report">Try the full report form</button><button class="btn secondary" type="button" data-practice-reset>Practise again</button></div>`
+  ];
+  return heading('Try one complete repair case.', 'A guided practice with a fictional Community Garden report.', false) +
+    `<div class="practice-notice">Practice case · Try the steps with a fictional report. This does not change your saved reports. Refresh the page to start again.</div>
+    <ol class="practice-steps" aria-label="Practice progress">${names.map((name, i) => `<li ${r.stage === i ? 'aria-current="step"' : ''} class="${r.stage > i ? 'done' : ''}"><span>${r.stage > i ? '✓' : i + 1}</span>${name}</li>`).join('')}</ol>
+    <div class="columns practice-layout"><section class="panel practice-panel"><div class="eyebrow">${r.stage === 0 || r.stage === 3 || r.stage === 4 ? 'RESIDENT VIEW' : 'MAINTENANCE VIEW'}</div><h2>${r.stage < 4 ? names[r.stage] : 'Practice complete'}</h2><form id="practice-form" data-practice-action="${['report','assign','repair','verify','complete'][r.stage]}">${forms[r.stage]}<p id="practice-error" role="alert"></p></form>
+    ${r.stage === 3 ? `<details class="practice-reopen"><summary>The issue still needs work</summary><form id="practice-reopen-form" data-practice-action="reopen"><label>What remains unresolved?<textarea name="reason" minlength="10" maxlength="500" required placeholder="For example, smaller branches still block part of the path."></textarea></label><button class="btn secondary">Request more work</button><p id="practice-reopen-error" role="alert"></p></form></details>` : ''}
+    ${r.stage > 0 && r.stage < 4 ? '<button class="text-link" type="button" data-practice-reset>Restart this practice</button>' : ''}</section>
+    <section class="panel practice-panel"><span class="badge">${status}</span><h2>Case timeline</h2><p><strong>${esc(r.title || 'Garden entrance obstruction')}</strong><br>Community Garden · Fictional location</p>${r.assignee ? `<p>Assigned team: <strong>${esc(r.assignee)}</strong></p>` : ''}<ol class="practice-timeline">${r.events.map(e=>`<li><p>${esc(e.text)}</p><time datetime="${e.at}">${new Date(e.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</time></li>`).join('') || '<li>Your actions will appear here.</li>'}</ol><a class="text-link" href="#overview">Return to overview</a></section></div>`;
+}
+document.addEventListener('submit', e => {
+  if (!['practice-form','practice-reopen-form'].includes(e.target.id)) return;
+  e.preventDefault();
+  const form = e.target, values = new FormData(form);
+  try {
+    practiceCase = advancePractice(practiceCase, form.dataset.practiceAction, {
+      title:values.get('title'), assignee:values.get('assignee'), repair:values.get('repair'),
+      checked:values.get('checked') === 'on', reason:values.get('reason')
+    });
+    render(); app.focus();
+  } catch (error) {
+    document.querySelector(form.id === 'practice-form' ? '#practice-error' : '#practice-reopen-error').textContent = error.message;
+  }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-practice-reset]')) return;
+  practiceCase = newPracticeCase(); render(); app.focus();
+});
 
 window.addEventListener("hashchange", render);
 render();
